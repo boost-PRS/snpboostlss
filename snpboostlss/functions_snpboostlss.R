@@ -169,6 +169,8 @@ predict_snpboostlss <- function(fit, new_genotype_file, new_phenotype_file, phen
   out <- list(phenotype = phe_PRS[[phenotype]],
               pred_mu = if("mu" %in% what){pred.mu}else{NULL},
               pred_sigma = if("sigma" %in% what){pred.sigma}else{NULL},
+              mPRS = if("mu" %in% what){phe_PRS$PRS_mu}else{NULL},
+              vPRS = if("sigma" %in% what){phe_PRS$PRS_sigma}else{NULL},
               metric = computeLoss(phe_PRS[[phenotype]], pred.mu, pred.sigma))
   out
 }
