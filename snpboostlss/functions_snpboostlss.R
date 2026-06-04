@@ -108,16 +108,17 @@ predict_snpboostlss <- function(fit, new_genotype_file, new_phenotype_file, phen
     phe <- phe[phe[[fit$configs[['split.col']]]]==subset,]
   }
   
+  phe_PRS <- phe
   if(("mu" %in% what) & nrow(chosen_SNPs_beta)>0){
     plink2_cmd <- paste(fit$configs['plink2.path'],"--pfile",new_genotype_file,"--score",
                         paste0(fit$configs['results.dir'],"/chosen_SNPs_predict_beta.txt"),1,2,3,"header cols=maybefid,denom,dosagesum,scoreavgs,scoresums","--out",paste0(fit$configs['results.dir'],"/PRS_beta"))
     system(plink2_cmd, intern=F, wait=T)
     
-    PRS <- fread(paste0(fit$configs['results.dir'],"/PRS_beta.sscore")) %>% rename(PRS_mu = SCORE1_SUM)
+    PRS <- fread(paste0(fit$configs['results.dir'],"/PRS_beta.sscore")) %>% select(IID, SCORE1_SUM) %>% rename(PRS_mu = SCORE1_SUM)
     
-    phe_PRS <- left_join(phe,PRS,by="IID")
+    phe_PRS <- left_join(phe_PRS,PRS,by="IID")
   }else{
-    phe_PRS <- phe %>% mutate(PRS_mu=0) 
+    phe_PRS <- phe_PRS %>% mutate(PRS_mu=0) 
   }
   pred.mu <- matrix(final_betas[1] + phe_PRS$PRS_mu + if(!is.null(fit$configs[['covariates.mu']])){as.matrix(phe_PRS%>%select(fit$configs[['covariates.mu']])) %*% final_betas[fit$configs[['covariates.mu']]]}else{0},ncol=1)
   rownames(pred.mu)=phe_PRS$IID
@@ -127,11 +128,11 @@ predict_snpboostlss <- function(fit, new_genotype_file, new_phenotype_file, phen
                         paste0(fit$configs['results.dir'],"/chosen_SNPs_predict_gamma.txt"),1,2,3,"header cols=maybefid,denom,dosagesum,scoreavgs,scoresums","--out",paste0(fit$configs['results.dir'],"/PRS_gamma"))
     system(plink2_cmd, intern=F, wait=T)
     
-    PRS <- fread(paste0(fit$configs['results.dir'],"/PRS_gamma.sscore")) %>% rename(PRS_sigma = SCORE1_SUM)
+    PRS <- fread(paste0(fit$configs['results.dir'],"/PRS_gamma.sscore"))  %>% select(IID, SCORE1_SUM) %>% rename(PRS_sigma = SCORE1_SUM)
     
-    phe_PRS <- left_join(phe,PRS,by="IID")
+    phe_PRS <- left_join(phe_PRS,PRS,by="IID")
   }else{
-    phe_PRS <- phe %>% mutate(PRS_sigma=0) 
+    phe_PRS <- phe_PRS %>% mutate(PRS_sigma=0) 
   }
   
   pred.sigma <- matrix(final_gammas[1] + phe_PRS$PRS_sigma + if(!is.null(fit$configs[['covariates.sigma']])){as.matrix(phe_PRS%>%select(fit$configs[['covariates.sigma']])) %*% final_gammas[fit$configs[['covariates.sigma']]]}else{0},ncol=1)
